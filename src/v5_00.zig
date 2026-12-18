@@ -14,6 +14,20 @@ const property = @import("v5_00/property.zig");
 
 /// The decoded MQTT v5 CONNECT message contents.
 pub const Connect = struct {
+    pub const Properties = struct {
+        session_expiry_interval: u32 = 0,
+        receive_maximum: u16 = ~@as(u16, 0),
+        maximum_packet_size: ?mqtt.uvar = null,
+        topic_alias_maximum: u32 = 0,
+        request_response_information: bool = false,
+        request_problem_information: bool = false,
+        auth: ?struct { method: []const u8, data: []const u8 } = null,
+        // FIXME: what to do with user properties?
+        // 1. detect their presence
+        // 2. allocate one big buffer, copy all strings into it
+        // 3. "parse" properties results in "static" portion and "dynamic" portion (allocated)
+    };
+
     clean_start: bool,
     will: ?struct { mqtt.Will, decode.WillPropertyDecoder },
     auth: ?mqtt.Auth,

@@ -162,14 +162,14 @@ pub const Property = enum(u28) {
 
 /// The subset of valid CONNECT properties.
 pub const ConnectProperty = Property.Subset(&.{
-    .session_expiry_interval,
-    .receive_maximum,
-    .maximum_packet_size,
-    .topic_alias_maximum,
-    .request_response_information,
-    .request_problem_information,
-    .user_property,
-    .auth_method,
+    .session_expiry_interval, // default = 0
+    .receive_maximum, // default = ~@as(u16, 0),
+    .maximum_packet_size, // default = null ... I guess
+    .topic_alias_maximum, // default = 0,
+    .request_response_information, // default = 0,
+    .request_problem_information, // default = 0,
+    .user_property, // this is the problem: number of user properties is not known
+    .auth_method, // default: null
     .auth_data,
 });
 
