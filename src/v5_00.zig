@@ -90,7 +90,7 @@ pub const Puback = struct {
 
 /// A MQTT v5 subscription.
 pub const Subscription = struct {
-    pub const Options = packed struct(u8) {
+    pub const Options = bitpack struct(u8) {
         pub const Retain = enum(u2) {
             send_at_subscribe = 0,
             send_at_subscribe_if_new = 1,

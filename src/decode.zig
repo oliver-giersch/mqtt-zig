@@ -21,7 +21,7 @@ pub fn msgHeader(
 pub fn msgType(bits: u4) mqtt.InvalidMessageType!mqtt.MessageType {
     if (bits == 0)
         return error.InvalidMessageType;
-    return @enumFromInt(bits);
+    return @fromBackingInt(@intCast(bits));
 }
 
 /// Decodes the given message flags and validates them for the given message
@@ -45,7 +45,7 @@ pub fn msgFlags(
 pub fn qos(bits: u2) mqtt.InvalidQos!mqtt.Qos {
     if (bits == 3)
         return error.InvalidQos;
-    return @enumFromInt(bits);
+    return @fromBackingInt(@intCast(bits));
 }
 
 /// The namespace for CONNECT message decoding
@@ -206,19 +206,19 @@ pub fn stateless(
 
 pub fn resultCode(comptime E: type, value: BackingInt(E)) ?E {
     const type_info = @typeInfo(E);
-    if (!type_info.@"enum".is_exhaustive)
+    if (type_info.@"enum".mode != .exhaustive)
         @compileError("code must be exhaustive enum");
 
     const valid_codes = comptime block: {
-        const fields = type_info.@"enum".fields;
-        var array: [fields.len]BackingInt(E) = undefined;
-        for (fields, &array) |field, *v|
-            v.* = @intCast(field.value);
+        const field_values = type_info.@"enum".field_values;
+        var array: [field_values.len]BackingInt(E) = undefined;
+        for (field_values, &array) |field_value, *v|
+            v.* = @intCast(field_value);
         break :block array;
     };
 
     for (valid_codes) |v|
-        if (value == v) return @enumFromInt(value);
+        if (value == v) return @fromBackingInt(@intCast(value));
     return null;
 }
 

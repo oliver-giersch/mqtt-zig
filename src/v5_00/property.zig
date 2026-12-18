@@ -63,7 +63,7 @@ pub const Property = enum(u28) {
             &field_values,
         ) |property, *name, *value| {
             name.* = @tagName(property);
-            value.* = @intFromEnum(property);
+            value.* = @backingInt(property);
         }
 
         // FIXME: calculate the exact number of bits required
@@ -72,20 +72,21 @@ pub const Property = enum(u28) {
 
     /// The tagged union for the payload of a property subset.
     pub fn Payload(comptime E: type) type {
-        const UnionField = builtin.Type.UnionField;
+        const FieldAttributes = builtin.Type.Union.FieldAttributes;
 
-        const sub_properties = @typeInfo(E).@"enum".fields;
-        var field_names: [sub_properties.len][]const u8 = undefined;
-        var field_types: [sub_properties.len]type = undefined;
-        var field_attrs: [sub_properties.len]UnionField.Attributes = undefined;
+        const source_values = @typeInfo(E).@"enum".field_values;
+
+        var field_names: [source_values.len][]const u8 = undefined;
+        var field_types: [source_values.len]type = undefined;
+        var field_attrs: [source_values.len]FieldAttributes = undefined;
 
         for (
-            sub_properties,
+            source_values,
             &field_names,
             &field_types,
             &field_attrs,
-        ) |sub_property, *field_name, *field_type, *field_attr| {
-            const property: Property = @enumFromInt(sub_property.value);
+        ) |value, *field_name, *field_type, *field_attr| {
+            const property: Property = @fromBackingInt(@intCast(value));
             const T = property.data().Type();
 
             field_name.* = @tagName(property);
@@ -130,13 +131,13 @@ pub const Property = enum(u28) {
         comptime msg_type: mqtt.MessageType,
         comptime E: type,
     ) []const ?E {
-        const enum_fields = @typeInfo(E).@"enum".fields;
+        const field_values = @typeInfo(E).@"enum".field_values;
 
-        var array: [enum_fields.len]?E = @splat(null);
-        for (enum_fields, &array) |field, *p| {
-            const property: Property = @enumFromInt(field.value);
+        var array: [field_values.len]?E = @splat(null);
+        for (field_values, &array) |field_value, *p| {
+            const property: Property = @fromBackingInt(@intCast(field_value));
             if (property.isUnique(msg_type))
-                p.* = @enumFromInt(field.value);
+                p.* = @fromBackingInt(@intCast(field_value));
         }
 
         const final = array;
@@ -201,6 +202,7 @@ pub const WillProperty = Property.Subset(&.{
     .response_topic,
     .correlation_data,
     .user_property,
+    .will_delay_interval,
 });
 
 pub const PublishProperty = Property.Subset(&.{
@@ -246,8 +248,8 @@ fn metadata(comptime property: Property) type {
         .server_reference => unique(.utf8_string),
         .reason_string => unique(.utf8_string),
         .receive_maximum => unique(.non_zero_u16),
-        .topic_alias_maximum => unique(.u32),
-        .topic_alias => unique(.u16),
+        .topic_alias_maximum => unique(.u16),
+        .topic_alias => unique(.non_zero_u16),
         .maximum_qos => unique(.qos),
         .retain_available => unique(.bool),
         .user_property => repeatable(.utf8_string_pair),
@@ -272,8 +274,8 @@ fn subID() type {
     const is_unique_fn = struct {
         fn isUnique(comptime msg_type: mqtt.MessageType) bool {
             return switch (msg_type) {
-                .connect => true,
-                .subscribe => false,
+                .subscribe => true,
+                .publish => false,
                 else => comptime unreachable,
             };
         }
@@ -281,25 +283,6 @@ fn subID() type {
 
     return maybeUnique(.non_zero_uvar, is_unique_fn);
 }
-
-const Metadata = struct {
-    const Uniqueness = union(enum) {
-        _unique: void,
-        _repeatable: void,
-        _dependant: *const fn (mqtt.MessageType) bool,
-    };
-
-    data: Property.Data,
-    uniqueness: Metadata.Uniqueness,
-
-    pub fn isUnique(self: *const Metadata, msg_type: mqtt.MessageType) bool {
-        return switch (self.uniqueness) {
-            ._unique => true,
-            ._repeatable => false,
-            .dependent => |f| f(msg_type),
-        };
-    }
-};
 
 fn maybeUnique(
     comptime data: Property.Data,

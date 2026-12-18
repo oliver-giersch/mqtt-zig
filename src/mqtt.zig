@@ -26,20 +26,20 @@ pub const PacketID = enum(u16) {
 
     /// Returns a valid packet ID or an error.
     pub fn from(val: u16) InvalidPacketID!PacketID {
-        const id: PacketID = @enumFromInt(val);
+        const id: PacketID = @fromBackingInt(@intCast(val));
         return if (id != .invalid) id else error.InvalidPacketID;
     }
 
     /// Returns the non-zero packet ID or null.
     pub fn get(self: PacketID) ?u16 {
-        return if (self == .invalid) null else @intFromEnum(self);
+        return if (self == .invalid) null else @backingInt(self);
     }
 };
 
 /// The header contents (fixed and variable) of an MQTT message.
 pub const Header = struct {
     /// The encoded format of the fixed header byte.
-    pub const Byte = packed struct(u8) {
+    pub const Byte = bitpack struct(u8) {
         msg_flags: mqtt.MessageFlags,
         msg_type: mqtt.MessageType,
     };
@@ -119,7 +119,7 @@ pub const MessageType = enum(u4) {
 };
 
 /// The flags of an MQTT message header.
-pub const MessageFlags = packed struct(u4) {
+pub const MessageFlags = bitpack struct(u4) {
     pub const default: MessageFlags = .{};
 
     retain: bool = false,
@@ -152,7 +152,7 @@ pub const Qos = enum(u2) {
     exactly_once = 2,
 
     pub fn get(self: Qos) u2 {
-        return @intFromEnum(self);
+        return @backingInt(self);
     }
 };
 
@@ -183,7 +183,7 @@ pub const Auth = union(enum) {
 };
 
 /// The flags of an CONNECT message.
-pub const ConnectFlags = packed struct(u8) {
+pub const ConnectFlags = bitpack struct(u8) {
     pub const InvalidFlags = error{InvalidConnectFlags};
 
     reserved: u1 = 0,

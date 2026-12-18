@@ -26,11 +26,11 @@ fn Decoder(comptime msg_type: mqtt.MessageType, comptime E: type) type {
         /// The array of all property subset enum values (typically a small
         /// and dense array of sparse values).
         const property_subset: []const E = block: {
-            const enum_fields = @typeInfo(E).@"enum".fields;
+            const field_values = @typeInfo(E).@"enum".field_values;
 
-            var array: [enum_fields.len]E = undefined;
-            for (enum_fields, &array) |field, *p|
-                p.* = @enumFromInt(field.value);
+            var array: [field_values.len]E = undefined;
+            for (field_values, &array) |field_value, *p|
+                p.* = @fromBackingInt(@intCast(field_value));
             const final = array;
             break :block final[0..];
         };
@@ -131,8 +131,8 @@ fn Decoder(comptime msg_type: mqtt.MessageType, comptime E: type) type {
         }
 
         inline fn toSuper(sub: PropertySubset) Property {
-            const code: u28 = @intFromEnum(sub);
-            return @enumFromInt(code);
+            const code: u28 = @backingInt(sub);
+            return @fromBackingInt(@intCast(code));
         }
 
         // what would be cool, would be a lookup table, where there is an array
